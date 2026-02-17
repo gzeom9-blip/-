@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정보 입력</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#6366f1">
+</head>
+
+<body>
+    <div class="container">
+        <div class="form-card">
+            <h1>정보 입력</h1>
+            <p class="subtitle">서비스 이용을 위해 아래 정보를 정확히 입력해주세요.</p>
+
+            <form id="infoForm" onsubmit="handleFormSubmit(event)">
+                <!-- Photo Upload Section -->
+                <div class="photo-upload-container">
+                    <div class="photo-preview" id="photoPreview">
+                        <span>증명사진<br>미리보기</span>
+                        <img id="previewImg" src="" alt="증명사진 미리보기">
+                    </div>
+                    <label for="photoInput" class="file-input-label">사진 업로드</label>
+                    <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(this)" required>
+                </div>
+
+                <div class="form-grid">
+                    <!-- Account Info -->
+                    <div class="form-group full-width">
+                        <label for="userid">아이디</label>
+                        <input type="text" id="userid" placeholder="사용할 아이디를 입력하세요" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="password">비밀번호</label>
+                        <input type="password" id="password" placeholder="비밀번호를 입력하세요" required>
+                    </div>
+
+                    <!-- Personal Info -->
+                    <div class="form-group">
+                        <label for="name">이름</label>
+                        <input type="text" id="name" placeholder="홍길동" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="rrn">주민등록번호</label>
+                        <input type="text" id="rrn" placeholder="000000-0000000" maxlength="14" required>
+                    </div>
+
+                    <!-- Address Info -->
+                    <div class="form-group">
+                        <label for="city">시/도</label>
+                        <input type="text" id="city" placeholder="서울시" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="street">도로명</label>
+                        <input type="text" id="street" placeholder="세종대로" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="address">주소</label>
+                        <input type="text" id="address" placeholder="전체 주소" required>
+                    </div>
+
+                    <div class="form-group full-width">
+                        <label for="detailAddress">상세주소</label>
+                        <input type="text" id="detailAddress" placeholder="101동 101호" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">입력완료</button>
+            </form>
+        </div>
+    </div>
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registration successful');
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed: ', err);
+                    });
+            });
+        }
+    </script>
+    <div id="adminBtn" class="admin-btn" onclick="openPasswordModal()">⚙️</div>
+
+    <!-- Password Modal -->
+    <div id="passwordModal" class="modal hidden">
+        <div class="modal-content password-modal-content">
+            <div class="modal-header">
+                <h2>관리자 접근</h2>
+                <button width="30px" onclick="closePasswordModal()" class="close-btn">&times;</button>
+            </div>
+            <div class="password-body">
+                <p>관리자 비밀번호를 입력하세요.</p>
+                <input type="password" id="adminPasswordInput" placeholder="비밀번호" class="password-input">
+                <button onclick="checkPassword()" class="submit-btn">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Admin Data Modal -->
+    <div id="adminModal" class="modal hidden">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>저장된 정보 목록</h2>
+                <button onclick="closeAdminModal()" class="close-btn">&times;</button>
+            </div>
+            <div id="dataList" class="data-list">
+                <!-- Data items will be inserted here -->
+                <div class="loading-spinner">로딩중...</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Logic Script (Standard) -->
+    <script>
+        // Ensure UI functions are available globally
+        function openPasswordModal() {
+            document.getElementById('passwordModal').classList.remove('hidden');
+            document.getElementById('adminPasswordInput').focus();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            document.getElementById('adminPasswordInput').value = '';
+        }
+
+        function closeAdminModal() {
+            document.getElementById('adminModal').classList.add('hidden');
+        }
+
+        function checkPassword() {
+            const input = document.getElementById('adminPasswordInput');
+            if (input.value === 'khyfool') {
+                closePasswordModal();
+                document.getElementById('adminModal').classList.remove('hidden');
+
+                // Call the Module function
+                if (window.loadAdminData) {
+                    window.loadAdminData();
+                } else {
+                    document.getElementById('dataList').innerHTML =
+                        '<div style="text-align:center; padding:20px; color:red;">' +
+                        '데이터베이스 연결 실패.<br>인터넷 연결을 확인하거나<br>페이지를 새로고침하세요.<br>' +
+                        '(모듈 스크립트가 로드되지 않았습니다)</div>';
+                }
+            } else {
+                alert("비밀번호가 틀렸습니다.");
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        // Enter key support
+        document.getElementById('adminPasswordInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') checkPassword();
+        });
+
+        // Photo Handling (Inline for better UX)
+        window.uploadedPhotoBase64 = null;
+
+        function handlePhotoUpload(input) {
+            const file = input.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    const previewImg = document.getElementById('previewImg');
+                    const photoPreview = document.getElementById('photoPreview');
+
+                    // Show Preview
+                    previewImg.src = e.target.result;
+                    previewImg.style.display = 'block';
+                    photoPreview.querySelector('span').style.display = 'none';
+                    photoPreview.classList.add('has-image');
+
+                    // Compress for Database
+                    const img = new Image();
+                    img.src = e.target.result;
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const MAX_WIDTH = 300;
+                        const scaleSize = MAX_WIDTH / img.width;
+                        canvas.width = MAX_WIDTH;
+                        canvas.height = img.height * scaleSize;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                        // Save to global variable for script.js to use
+                        window.uploadedPhotoBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                    };
+                }
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Form Submission Handling
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerText;
+
+            // Immediate UI Feedback
+            submitBtn.innerText = '잠시만 기다려주세요...';
+            submitBtn.disabled = true;
+
+            // Collect Data manually since we are outside module scope
+            const formData = {
+                id: document.getElementById('userid').value,
+                password: document.getElementById('password').value,
+                name: document.getElementById('name').value,
+                rrn: document.getElementById('rrn').value,
+                city: document.getElementById('city').value,
+                street: document.getElementById('street').value,
+                address: document.getElementById('address').value,
+                detailAddress: document.getElementById('detailAddress').value,
+                photo: window.uploadedPhotoBase64 || "No Photo"
+            };
+
+            if (window.saveToFirebase) {
+                window.saveToFirebase(formData).catch(err => {
+                    alert("오류 발생: " + err.message);
+                    submitBtn.innerText = originalText;
+                    submitBtn.disabled = false;
+                });
+            } else {
+                alert("서버 연결 실패. 페이지를 새로고침 해주세요.");
+                submitBtn.innerText = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+    </script>
+
+    <!-- Firebase Compat SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+
+    <!-- Firebase Script (Standard) -->
+    <script src="script.js"></script>
+</body>
+
+</html>
